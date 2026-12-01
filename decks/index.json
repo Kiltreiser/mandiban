@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "decks": [
+  {
+   "id": "horror-1",
+   "file": "horror-1.tsv"
+  },
+  {
+   "id": "horror-2",
+   "file": "horror-2.tsv"
+  },
+  {
+   "id": "horror-3",
+   "file": "horror-3.tsv"
+  },
+  {
+   "id": "horror-4",
+   "file": "horror-4.tsv"
+  },
+  {
+   "id": "school",
+   "file": "school.tsv"
+  },
+  {
+   "id": "home",
+   "file": "home.tsv"
+  },
+  {
+   "id": "pathfinder",
+   "file": "pathfinder.tsv"
+  },
+  {
+   "id": "writing",
+   "file": "writing.tsv"
+  }
+ ]
+}
