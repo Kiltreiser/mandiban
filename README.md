@@ -8,6 +8,7 @@ A horror-flavoured Taiwan Mandarin vocabulary trainer with spaced repetition. Tr
 - **Quick 5** is a short session for low-energy days.
 - Learned words you miss come back as **ghosts** 👻. Clear them in later sessions, or all at once in a **boss fight**.
 - The **注 / pīn / —** button at the top right switches the reading aid between zhuyin, pinyin and off.
+- **Grammar:** new material alternates between a word and a sentence pattern. Pattern cards are tested by filling a gap (the wrong options are the usual confusions: 不/沒, 的/得/地, 又/再…), by building the sentence from shuffled pieces, and by reading or hearing it. Vocabulary with example sentences also gets fill-the-gap questions once you know it.
 - **Pause** a deck to keep it out of your daily sessions while you focus on something else.
 
 ### Install on Android
@@ -28,6 +29,7 @@ Built-in decks live in [`decks/`](decks/) and are listed in [`decks/index.json`]
 | Category | Decks |
 |---|---|
 | 恐怖 · Horror | First Frights (A1–A2), Haunted House (A2–B1), Taiwan Ghost Lore (B1), Scream Lines (phrases) |
+| 句型 · Grammar & Patterns | Basics (A1), Building Up (A2), Out and About (everyday Taiwan) |
 | 學校 · School | Classroom language |
 | 家與狗 · Home & Dogs | Household and dog words |
 | 桌遊 · Pathfinder | Tabletop RPG terms |
@@ -49,6 +51,8 @@ In the app, **Add decks** accepts a file, a link, or pasted text:
   # emoji: 🎬
   # description: Words mined from 咒
   ```
+- **Grammar cards**: set `type` to `pattern` and make `hanzi` a whole example sentence. Extra columns:
+  `pattern` (e.g. `S + 還沒 + V`), `pattern_english`, `cloze` (the part to blank; `因為…所以` makes two gaps), `distractors` (wrong answers, separated by `/`), `chunks` (the sentence in 3–5 pieces for word-order practice, separated by `/`), `alt_order` (other correct orders, written out, separated by `/`). See [`decks/grammar-1.tsv`](decks/grammar-1.tsv).
 - **Pleco** flashcard exports, JSON (`{"name": "...", "cards": [{"hanzi": "...", ...}]}`) and old GuiHua rows (`["鬼","guǐ","ghost"],`) also work.
 - **Links** can be raw GitHub files, Gists, or a Google Sheet published as CSV. Linked decks get an **Update from link** button.
 - Importing into an existing deck, or re-importing a deck under the same name, keeps your progress.

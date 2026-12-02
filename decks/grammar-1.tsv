@@ -1,0 +1,37 @@
+# name: 句型 1 · Basics
+# category: 句型 · Grammar & Patterns
+# emoji: 🧩
+# description: The core patterns behind everyday sentences. Fill the gap, build the sentence.
+hanzi	pinyin	english	pattern	pattern_english	cloze	distractors	chunks	alt_order	notes	level	example	example_pinyin	example_english	type
+我是老師。	wǒ shì lǎoshī.	I'm a teacher.	A 是 B	A is B (links two nouns)	是	很/有/在	我/是/老師		是 links two nouns. Don't put it before adjectives: say 我很累, not 我是累.	A1	他是我的朋友。	tā shì wǒ de péngyǒu.	He's my friend.	pattern
+房間很黑。	fángjiān hěn hēi.	The room is dark.	S + 很 + adjective	describing something (很 is usually just a link, not "very")	很	是/有/在	房間/很/黑		Adjectives don't take 是. 很 fills the gap; stress it if you really mean "very".	A1	今天很冷。	jīntiān hěn lěng.	It's cold today.	pattern
+我今天不想出去。	wǒ jīntiān bù xiǎng chūqù.	I don't want to go out today.	不 + verb	not (now, in future, or as a habit)	不	沒/別/也	我/今天/不想/出去	今天我不想出去	不 negates wanting, liking, being and the future. 沒 is for things that didn't happen.	A1	我不喜歡下雨。	wǒ bù xǐhuān xià yǔ.	I don't like rain.	pattern
+我昨天沒出去。	wǒ zuótiān méi chūqù.	I didn't go out yesterday.	沒 + verb	didn't, haven't (something that didn't happen)	沒	不/別/了	我/昨天/沒/出去	昨天我沒出去	沒 negates the past and 有. 不 negates the present and future.	A1	他沒來。	tā méi lái.	He didn't come.	pattern
+你怕鬼嗎？	nǐ pà guǐ ma?	Are you scared of ghosts?	statement + 嗎？	turns a statement into a yes/no question	嗎	呢/吧/了	你/怕/鬼/嗎			A1	你是台灣人嗎？	nǐ shì Táiwān rén ma?	Are you Taiwanese?	pattern
+這裡沒有人。	zhèlǐ méiyǒu rén.	There's nobody here.	有 / 沒有	there is, have / there isn't, don't have	沒有	不有/不是/沒是	這裡/沒有/人		The negative of 有 is always 沒有, never 不有.	A1	我有一隻狗。	wǒ yǒu yī zhī gǒu.	I have a dog.	pattern
+我的狗在樓上。	wǒ de gǒu zài lóushàng.	My dog is upstairs.	S + 在 + place	to be (located) at	在	是/有/到	我的狗/在/樓上			A1	他不在家。	tā bù zài jiā.	He's not home.	pattern
+我也很怕。	wǒ yě hěn pà.	I'm scared too.	S + 也 + verb / adjective	also, too (before the verb, never at the start)	也	都/還/再	我/也/很怕		Say 我也去, never 也我去.	A1	他也喜歡恐怖片。	tā yě xǐhuān kǒngbùpiàn.	He likes horror movies too.	pattern
+我們都喜歡恐怖片。	wǒmen dōu xǐhuān kǒngbùpiàn.	We all like horror movies.	S + 都 + verb	all, both (before the verb)	都	也/還/很	我們/都/喜歡/恐怖片			A1	他們都走了。	tāmen dōu zǒu le.	They've all gone.	pattern
+這是我的手機。	zhè shì wǒ de shǒujī.	This is my phone.	A 的 B	A's B; possession and description	的	得/地/是	這/是/我的/手機		Close family and friends often drop 的: 我媽媽, 我朋友.	A1	紅色的門	hóngsè de mén	the red door	pattern
+我想回家。	wǒ xiǎng huíjiā.	I want to go home.	想 + verb	would like to, want to	想	會/在/是	我/想/回家			A1	你想吃什麼？	nǐ xiǎng chī shénme?	What do you want to eat?	pattern
+你會說中文嗎？	nǐ huì shuō Zhōngwén ma?	Can you speak Chinese?	會 + verb (skill)	can (a learned skill)	會	可以/想/在	你/會/說中文/嗎		會 is for skills you've learned; 可以 is for permission.	A1	我不會游泳。	wǒ bù huì yóuyǒng.	I can't swim.	pattern
+我可以進去嗎？	wǒ kěyǐ jìnqù ma?	May I go in?	可以 + verb	may, can (permission)	可以	會/想/在	我/可以/進去/嗎			A1	這裡不可以拍照。	zhèlǐ bù kěyǐ pāizhào.	You can't take photos here.	pattern
+明天會下雨。	míngtiān huì xià yǔ.	It's going to rain tomorrow.	會 + verb (prediction)	will, is likely to	會	在/想/是	明天/會/下雨			A1	鬼不會來的。	guǐ bù huì lái de.	The ghost won't come.	pattern
+我喜歡一個人看電影。	wǒ xǐhuān yī ge rén kàn diànyǐng.	I like watching films on my own.	喜歡 + verb	like doing something	喜歡	知道/覺得/認識	我/喜歡/一個人/看電影			A1	你喜歡吃什麼？	nǐ xǐhuān chī shénme?	What do you like to eat?	pattern
+你在做什麼？	nǐ zài zuò shénme?	What are you doing?	question word in place	什麼 = what. Question words go where the answer would go.	什麼	誰/哪裡/幾	你/在/做/什麼		Answer: 我在看書 (I'm reading). Same order, with the answer where 什麼 was.	A1	這是什麼？	zhè shì shénme?	What's this?	pattern
+誰在外面？	shéi zài wàimiàn?	Who's outside?	誰	who	誰	什麼/哪裡/怎麼	誰/在/外面		Taiwan usually says shéi.	A1	你是誰？	nǐ shì shéi?	Who are you?	pattern
+洗手間在哪裡？	xǐshǒujiān zài nǎlǐ?	Where's the toilet?	… 在哪裡？	where is …?	哪裡	什麼/誰/怎麼	洗手間/在/哪裡			A1	你住在哪裡？	nǐ zhù zài nǎlǐ?	Where do you live?	pattern
+現在幾點？	xiànzài jǐ diǎn?	What time is it?	幾 + measure word	how many (small numbers); what (time, date)	幾	多/什麼/哪				A1	你有幾隻狗？	nǐ yǒu jǐ zhī gǒu?	How many dogs do you have?	pattern
+這個多少錢？	zhège duōshǎo qián?	How much is this?	多少	how much, how many	多少	幾/什麼/怎麼	這個/多少/錢			A1	你們有多少人？	nǐmen yǒu duōshǎo rén?	How many of you are there?	pattern
+你有沒有聽到？	nǐ yǒu méiyǒu tīngdào?	Did you hear it?	verb-not-verb question	yes/no question without 嗎	有沒有	有不有/是沒有/會沒有	你/有沒有/聽到			A1	你要不要喝水？	nǐ yào bù yào hē shuǐ?	Do you want some water?	pattern
+我們走吧。	wǒmen zǒu ba.	Let's go.	… 吧	let's …; making suggestions	吧	嗎/呢/了	我們/走/吧			A1	你累了吧？	nǐ lèi le ba?	You must be tired, right?	pattern
+我很好，你呢？	wǒ hěn hǎo, nǐ ne?	I'm fine, and you?	… 呢？	and what about …?	呢	嗎/吧/了				A1	我的手機呢？	wǒ de shǒujī ne?	Where's my phone?	pattern
+他已經走了。	tā yǐjīng zǒu le.	He's already left.	verb + 了	a completed action	了	過/著/的	他/已經/走了			A1	我買了兩杯咖啡。	wǒ mǎi le liǎng bēi kāfēi.	I bought two coffees.	pattern
+我明天要去台南。	wǒ míngtiān yào qù Táinán.	I'm going to Tainan tomorrow.	S + time + verb	time words go before the verb, never at the end	要	在/了/過	我/明天/要去/台南	明天我要去台南	The time can go before or after the subject, but always before the verb.	A1	我晚上十點睡覺。	wǒ wǎnshang shí diǎn shuìjiào.	I go to bed at ten.	pattern
+我跟朋友去看電影。	wǒ gēn péngyǒu qù kàn diànyǐng.	I'm going to see a film with friends.	S + 跟 + person + verb	(do something) with someone	跟	給/對/在	我/跟朋友/去/看電影			A1	你要跟我一起去嗎？	nǐ yào gēn wǒ yīqǐ qù ma?	Do you want to come with me?	pattern
+太可怕了！	tài kěpà le!	That's so scary!	太 + adjective + 了	too …; so …!	太…了	很…了/是…了/有…了				A1	太貴了！	tài guì le!	That's too expensive!	pattern
+不要開門！	bùyào kāi mén!	Don't open the door!	不要 / 別 + verb	don't …! (別 is more abrupt)	不要	沒有/不是/不會			不 is spoken bú here: búyào.	A1	別怕。	bié pà.	Don't be scared.	pattern
+你叫什麼名字？	nǐ jiào shénme míngzi?	What's your name?	叫 + name	to be called	叫	是/有/說	你/叫/什麼/名字			A1	我叫大衛。	wǒ jiào Dàwèi.	My name is David.	pattern
+我住在台北。	wǒ zhù zài Táiběi.	I live in Taipei.	verb + 在 + place	(live, sit, stand…) at a place	在	是/到/有	我/住在/台北			A1	請坐在這裡。	qǐng zuò zài zhèlǐ.	Please sit here.	pattern
+我要兩杯咖啡。	wǒ yào liǎng bēi kāfēi.	I'd like two coffees.	number + measure word + noun	counting things: 一個人, 一隻狗, 一杯咖啡	杯	本/隻/張	我/要/兩杯/咖啡		Use 兩, not 二, before a measure word: 兩杯, 兩個.	A1	一隻黑貓	yī zhī hēi māo	a black cat	pattern
+這部電影很好看。	zhè bù diànyǐng hěn hǎokàn.	This film is really good.	好 + verb	good to …: 好看, 好吃, 好聽, 好玩	好看	好吃/好聽/好玩	這部/電影/很/好看			A1	這個很好吃。	zhège hěn hǎochī.	This is delicious.	pattern

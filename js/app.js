@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { parse, toZhuyin, toPinyin, isHan } from './pinyin.js';
-import { parseDeckText, assignKeys, deckToTSV, hashText, cardIssues, FIELDS } from './deckio.js';
+import { parseDeckText, assignKeys, deckToTSV, hashText, cardIssues, FIELDS, PATTERN_FIELDS, isPattern, patternParts, clozeSegments, stripPunct, deckTrack } from './deckio.js';
 import * as srs from './srs.js';
 import { speak as ttsSpeak, chineseVoices, voiceStatus } from './tts.js';
 import { isLegacyBackup, convertLegacy } from './legacy.js';
@@ -28,6 +28,7 @@ function indexCards() {
   for (const d of S.decks) for (const c of d.cards) { c.deckId = d.id; S.cards.set(c.id, c); }
 }
 const deckById = id => S.decks.find(d => d.id === id);
+const trackOf = d => d.track || deckTrack(null, d.cards);
 const activeDecks = () => S.decks.filter(d => d.active !== false);
 const prog = id => S.progress.get(id);
 const saveProfile = () => store.put('kv', S.profile, 'profile');
@@ -164,10 +165,19 @@ const clearTimers = () => { timers.forEach(clearTimeout); timers.forEach(clearIn
 function buildStudyQueue({ deckId = null, size = S.settings.sessionSize, extraNew = 0 } = {}) {
   const now = Date.now();
   const decks = deckId ? [deckById(deckId)].filter(Boolean) : activeDecks();
-  const due = [], fresh = [];
-  for (const d of decks) for (const c of d.cards) {
-    const p = prog(c.id);
-    if (!p) fresh.push(c); else if (p.due <= now) due.push(c);
+  const due = [], freshV = [], freshG = [];
+  for (const d of decks) {
+    const g = trackOf(d) === 'grammar';
+    for (const c of d.cards) {
+      const p = prog(c.id);
+      if (!p) (g ? freshG : freshV).push(c); else if (p.due <= now) due.push(c);
+    }
+  }
+  // new material alternates: a word, a pattern, a word…
+  const fresh = [];
+  while (freshV.length || freshG.length) {
+    if (freshV.length) fresh.push(freshV.shift());
+    if (freshG.length) fresh.push(freshG.shift());
   }
   due.sort((a, b) => (prog(b.id).ghost - prog(a.id).ghost) || (prog(a.id).due - prog(b.id).due));
   const reviews = srs.shuffle(due.slice(0, size));
@@ -223,9 +233,9 @@ function startBoss() {
   renderSession();
 }
 
-function pickDistractors(card, n, sameLength) {
+function pickDistractors(card, n, sameLength, filter = () => true) {
   const deck = deckById(card.deckId);
-  const ok = c => c.id !== card.id && c.hanzi !== card.hanzi && c.english && c.english !== card.english;
+  const ok = c => c.id !== card.id && c.hanzi !== card.hanzi && c.english && c.english !== card.english && isPattern(c) === isPattern(card) && filter(c);
   let pool = srs.shuffle(deck.cards.filter(ok));
   if (pool.length < n) pool = pool.concat(srs.shuffle([...S.cards.values()].filter(c => ok(c) && c.deckId !== card.deckId)));
   if (sameLength) {
@@ -241,15 +251,70 @@ function pickDistractors(card, n, sameLength) {
   return out;
 }
 
+const canListen = () => S.settings.listening && voiceStatus(S.settings.voiceURI) !== 'none';
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const exampleGap = card => card.example && !isPattern(card) ? clozeSegments(card.example, card.hanzi) : null;
+
 function chooseKind(item, card) {
-  if (sess.mode === 'boss') return Math.random() < 0.5 || voiceStatus(S.settings.voiceURI) === 'none' ? 'hanzi' : 'listenHanzi';
+  if (isPattern(card)) {
+    const pp = patternParts(card);
+    if (item.fresh || sess.mode === 'boss') return pp.segments ? 'cloze' : 'meaning';
+    const kinds = ['meaning'];
+    if (pp.segments) kinds.push('cloze', 'cloze');
+    if (pp.chunks.length >= 3) kinds.push('order', 'order');
+    if (canListen()) kinds.push('listen');
+    return pickOne(kinds);
+  }
+  if (sess.mode === 'boss') return Math.random() < 0.5 || !canListen() ? 'hanzi' : 'listenHanzi';
   if (item.fresh) return 'meaning';
   const p = prog(card.id);
-  const canListen = S.settings.listening && voiceStatus(S.settings.voiceURI) !== 'none';
   const r = Math.random();
   if (!p || p.i < 2) return r < 0.7 ? 'meaning' : 'hanzi';
-  if (canListen && r < 0.25) return 'listen';
-  return r < 0.6 ? 'meaning' : 'hanzi';
+  if (exampleGap(card) && r < 0.3) return 'wordCloze';
+  if (canListen() && r < 0.5) return 'listen';
+  return r < 0.75 ? 'meaning' : 'hanzi';
+}
+
+// Sentence with gaps (mode 'gap') or with the pattern part highlighted (mode 'mark').
+function clozeHTML(text, pinyin, segments, cls = '', mode = 'gap') {
+  const chars = [...(text || '')];
+  const syl = pinyin ? parse(pinyin) : null;
+  const ok = syl && syl.length === chars.filter(isHan).length;
+  const zy = ok && toZhuyin(syl), py = ok && toPinyin(syl);
+  const inSeg = i => (segments || []).some(s => i >= s.start && i < s.end);
+  let out = '', k = 0, i = 0;
+  while (i < chars.length) {
+    if (inSeg(i) && mode === 'gap') {
+      let n = 0;
+      while (i < chars.length && inSeg(i)) { if (isHan(chars[i])) k++; i++; n++; }
+      out += `<span class="gap">${'＿'.repeat(Math.max(2, n))}</span>`;
+      continue;
+    }
+    const ch = chars[i];
+    let piece;
+    if (isHan(ch) && ok) piece = `<ruby>${esc(ch)}<rt>${dual(zy[k], py[k])}</rt></ruby>`;
+    else piece = esc(ch);
+    if (isHan(ch)) k++;
+    out += inSeg(i) ? `<mark>${piece}</mark>` : piece;
+    i++;
+  }
+  if (!ok && pinyin) out += `<span class="reading-line">${esc(pinyin)}</span>`;
+  return `<span class="zh ${cls}" lang="zh-Hant-TW">${out}</span>`;
+}
+
+// The sentence's chunks, each with its own slice of the reading.
+function chunkHTML(card) {
+  const { chunks } = patternParts(card);
+  const syl = parse(card.pinyin);
+  const total = [...card.hanzi].filter(isHan).length;
+  const ok = syl && syl.length === total;
+  let k = 0;
+  return chunks.map(ch => {
+    const n = [...ch].filter(isHan).length;
+    const part = ok ? syl.slice(k, k + n).map(x => x.s + x.t).join(' ') : '';
+    k += n;
+    return ruby(ch, part, 'chunk-zh');
+  });
 }
 
 function sessionHeader() {
@@ -264,6 +329,61 @@ function sessionHeader() {
   return `<div class="sesshead"><a href="#/" class="quit" data-act="quit">✕</a>
     <div class="progbar"><div class="progfill" style="width:${pct}%"></div></div>
     <span class="mut">${sess.pos + 1}/${sess.queue.length}${sess.mode === 'hunt' ? ' · 自由狩獵' : ''}</span></div>`;
+}
+
+function speakBtn(text, cls = '') { return `<button class="speakbtn ${cls}" data-act="say" data-arg="${esc(text)}">🔊</button>`; }
+const sentenceSize = t => [...t].length > 9 ? 'sent' : [...t].length > 5 ? 'hz mid' : 'hz';
+
+function buildQuestion(item, card, kind) {
+  const q = { prompt: '', opts: [], grid: false, speak: null };
+  const hzOpt = c => ({ html: `<span class="zh" lang="zh-Hant-TW">${esc(c.hanzi)}</span>`, correct: c.id === card.id });
+  const enOpt = c => ({ html: esc(c.english), correct: c.id === card.id });
+  if (kind === 'meaning') {
+    q.prompt = `<div class="cardbox prompt">${ruby(card.hanzi, card.pinyin, sentenceSize(card.hanzi))}<div>${speakBtn(card.hanzi)}</div></div>`;
+    q.opts = srs.shuffle([card, ...pickDistractors(card, 3, false)]).map(enOpt);
+    if (S.settings.autoSpeak) q.speak = card.hanzi;
+  } else if (kind === 'listen') {
+    q.prompt = `<div class="cardbox prompt"><button class="bigspeak" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button><div class="mut">What did you hear?</div></div>`;
+    q.opts = srs.shuffle([card, ...pickDistractors(card, 3, false)]).map(enOpt);
+    q.speak = card.hanzi;
+  } else if (kind === 'listenHanzi') {
+    q.prompt = `<div class="cardbox prompt"><button class="bigspeak" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button><div class="mut">Which word is it?</div></div>`;
+    q.opts = srs.shuffle([card, ...pickDistractors(card, 3, true)]).map(hzOpt); q.grid = true;
+    q.speak = card.hanzi;
+  } else if (kind === 'hanzi') {
+    q.prompt = `<div class="cardbox prompt"><div class="en big">${esc(card.english)}</div><div class="mut">Which word is this?</div></div>`;
+    q.opts = srs.shuffle([card, ...pickDistractors(card, 3, true)]).map(hzOpt); q.grid = true;
+  } else if (kind === 'wordCloze') {
+    q.prompt = `<div class="cardbox prompt">${clozeHTML(card.example, card.example_pinyin, exampleGap(card), 'ex')}
+      <div class="mut">${esc(card.example_english)}</div><div class="mut small">Which word fills the gap?</div></div>`;
+    q.opts = srs.shuffle([card, ...pickDistractors(card, 3, true)]).map(hzOpt); q.grid = true;
+  } else if (kind === 'cloze') {
+    const pp = patternParts(card);
+    const wrong = [...new Set(pp.distractors.filter(d => d !== card.cloze))];
+    if (wrong.length < 3) {
+      // top up with other gaps from the same deck
+      const others = srs.shuffle(deckById(card.deckId).cards.filter(c => isPattern(c) && c.cloze && c.cloze !== card.cloze).map(c => c.cloze));
+      for (const o of others) { if (wrong.length >= 3) break; if (!wrong.includes(o)) wrong.push(o); }
+    }
+    const show = t => `<span class="zh" lang="zh-Hant-TW">${esc(t.replace(/…|\.\.\./g, ' … '))}</span>`;
+    q.prompt = `<div class="cardbox prompt">${clozeHTML(card.hanzi, card.pinyin, pp.segments, 'sent')}
+      <div class="en">${esc(card.english)}</div><div class="mut small">Fill the gap to match the English</div></div>`;
+    q.opts = srs.shuffle([{ html: show(card.cloze), correct: true }, ...srs.shuffle(wrong).slice(0, 3).map(w => ({ html: show(w), correct: false }))]);
+    q.grid = true;
+  }
+  return q;
+}
+
+function renderOrder() {
+  const item = sess.queue[sess.pos];
+  const card = S.cards.get(item.id);
+  const chunks = chunkHTML(card);
+  $('#orderline').innerHTML = item.picked.length
+    ? item.picked.map((ci, pos) => `<button class="chunk placed" data-act="unpick" data-arg="${pos}">${chunks[ci]}</button>`).join('')
+    : '<span class="mut small">Tap the pieces below in order</span>';
+  $('#chunkpool').innerHTML = item.order.filter(ci => !item.picked.includes(ci))
+    .map(ci => `<button class="chunk" data-act="pick" data-arg="${ci}">${chunks[ci]}</button>`).join('');
+  $('#orderCheck').disabled = item.picked.length !== item.order.length;
 }
 
 function renderSession() {
@@ -281,40 +401,44 @@ function renderSession() {
       S.meta.newByDay[srs.dayKey()] = newToday() + 1; saveMeta();
       sess.st.met++;
     }
-    h += `<div class="mut center tag">新的字 · NEW WORD</div>` + cardDetail(card, { big: true }) +
+    h += `<div class="mut center tag">${isPattern(card) ? '新句型 · NEW PATTERN' : '新的字 · NEW WORD'}</div>` + cardDetail(card, { big: true }) +
       `<button class="btn primary wide" data-act="next">記住了 · Got it</button>`;
     app().innerHTML = h;
     if (S.settings.autoSpeak) timers.push(setTimeout(() => speak(card.hanzi), 300));
     return;
   }
-  const kind = chooseKind(item, card);
-  const distract = pickDistractors(card, 3, kind !== 'meaning' && kind !== 'listen');
-  const opts = srs.shuffle([card, ...distract]);
-  item.opts = opts.map(c => c.id); item.qkind = kind;
-  if (kind === 'meaning') {
-    h += `<div class="cardbox prompt">${ruby(card.hanzi, card.pinyin, [...card.hanzi].length > 5 ? 'hz mid' : 'hz')}
-      <div><button class="speakbtn" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button></div></div>`;
-    h += opts.map((o, i) => `<button class="opt" data-act="answer" data-arg="${i}">${esc(o.english)}</button>`).join('');
-  } else if (kind === 'listen') {
-    h += `<div class="cardbox prompt"><button class="bigspeak" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button>
-      <div class="mut">What did you hear?</div></div>`;
-    h += opts.map((o, i) => `<button class="opt" data-act="answer" data-arg="${i}">${esc(o.english)}</button>`).join('');
-  } else if (kind === 'listenHanzi') {
-    h += `<div class="cardbox prompt"><button class="bigspeak" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button>
-      <div class="mut">Which word is it?</div></div>`;
-    h += `<div class="optgrid">` + opts.map((o, i) => `<button class="opt hzopt" data-act="answer" data-arg="${i}"><span class="zh" lang="zh-Hant-TW">${esc(o.hanzi)}</span></button>`).join('') + `</div>`;
-  } else {
-    h += `<div class="cardbox prompt"><div class="en big">${esc(card.english)}</div><div class="mut">Which word is this?</div></div>`;
-    h += `<div class="optgrid">` + opts.map((o, i) => `<button class="opt hzopt" data-act="answer" data-arg="${i}"><span class="zh" lang="zh-Hant-TW">${esc(o.hanzi)}</span></button>`).join('') + `</div>`;
+  const kind = item.qkind || chooseKind(item, card);
+  item.qkind = kind;
+  if (kind === 'order') {
+    const { chunks } = patternParts(card);
+    if (!item.order) {
+      let order = chunks.map((_, i) => i);
+      for (let t = 0; t < 6 && order.every((v, i) => v === i); t++) order = srs.shuffle(order);
+      item.order = order; item.picked = [];
+    }
+    h += `<div class="cardbox prompt"><div class="en big">${esc(card.english)}</div>
+      <div class="mut small">Build the sentence${card.pattern ? ` · <span class="zh">${esc(card.pattern)}</span>` : ''}</div></div>
+      <div class="orderline" id="orderline"></div><div class="chunkpool" id="chunkpool"></div>
+      <div class="btnrow" id="orderBtns"><button class="btn small" data-act="orderClear">Clear</button>
+      <button class="btn primary" data-act="orderCheck" id="orderCheck" disabled>Check</button></div><div id="feedback"></div>`;
+    app().innerHTML = h;
+    renderOrder();
+    return;
   }
+  const q = buildQuestion(item, card, kind);
+  item.opts = q.opts;
+  h += q.prompt;
+  const btns = q.opts.map((o, i) => `<button class="opt ${q.grid ? 'hzopt' : ''}" data-act="answer" data-arg="${i}">${o.html}</button>`).join('');
+  h += q.grid ? `<div class="optgrid">${btns}</div>` : btns;
   if (sess.mode === 'boss' && S.settings.bossTimer) h += `<div class="timerbar"><div class="timerfill" id="tf"></div></div>`;
   h += `<div id="feedback"></div>`;
   app().innerHTML = h;
-  if ((kind === 'listen' || kind === 'listenHanzi') || (kind === 'meaning' && S.settings.autoSpeak)) timers.push(setTimeout(() => speak(card.hanzi), 300));
+  if (q.speak) timers.push(setTimeout(() => speak(q.speak), 300));
   if (sess.mode === 'boss' && S.settings.bossTimer) {
-    let t = 10; const tf = $('#tf');
+    const limit = isPattern(card) ? 15 : 10;
+    let t = limit; const tf = $('#tf');
     const iv = setInterval(() => {
-      t -= 0.1; if (tf) tf.style.width = Math.max(0, t / 10 * 100) + '%';
+      t -= 0.1; if (tf) tf.style.width = Math.max(0, t / limit * 100) + '%';
       if (t <= 0) { clearInterval(iv); answer(-1); }
     }, 100);
     timers.push(iv);
@@ -323,39 +447,65 @@ function renderSession() {
 
 function cardDetail(card, { big = false } = {}) {
   const p = prog(card.id);
+  const tail = `${card.example ? `<div class="example">${ruby(card.example, card.example_pinyin, 'ex')}
+      ${speakBtn(card.example, 'small')}
+      ${card.example_english ? `<div class="mut">${esc(card.example_english)}</div>` : ''}</div>` : ''}
+    ${card.notes ? `<div class="notes">💡 ${esc(card.notes)}</div>` : ''}
+    ${p && p.ghost ? `<div class="pill ghost">👻 ghost: missed after learning</div>` : ''}`;
+  if (isPattern(card)) {
+    const pp = patternParts(card);
+    return `<div class="cardbox detail">
+      ${card.pattern ? `<div class="patbox"><div class="pat zh" lang="zh-Hant-TW">${esc(card.pattern)}</div>${card.pattern_english ? `<div class="mut">${esc(card.pattern_english)}</div>` : ''}</div>` : ''}
+      <div>${clozeHTML(card.hanzi, card.pinyin, pp.segments, 'sent', 'mark')} ${speakBtn(card.hanzi, 'small')}</div>
+      <div class="readrow small"><span class="pinyin">${esc(card.pinyin)}</span></div>
+      <div class="en">${esc(card.english)}</div>${tail}</div>`;
+  }
   return `<div class="cardbox detail">
     ${ruby(card.hanzi, card.pinyin, big ? ([...card.hanzi].length > 5 ? 'hz mid' : 'hz') : 'hz mid')}
     <div class="readrow"><span class="pinyin">${esc(card.pinyin)}</span>${parse(card.pinyin) ? ` <span class="mut">· ${esc(toZhuyin(parse(card.pinyin)).join(' '))}</span>` : ''}
-      <button class="speakbtn" data-act="say" data-arg="${esc(card.hanzi)}">🔊</button></div>
-    <div class="en">${esc(card.english)}</div>
-    ${card.example ? `<div class="example">${ruby(card.example, card.example_pinyin, 'ex')}
-      <button class="speakbtn small" data-act="say" data-arg="${esc(card.example)}">🔊</button>
-      ${card.example_english ? `<div class="mut">${esc(card.example_english)}</div>` : ''}</div>` : ''}
-    ${card.notes ? `<div class="notes">💡 ${esc(card.notes)}</div>` : ''}
-    ${p && p.ghost ? `<div class="pill ghost">👻 ghost: missed after learning</div>` : ''}
-  </div>`;
+      ${speakBtn(card.hanzi)}</div>
+    <div class="en">${esc(card.english)}</div>${tail}</div>`;
 }
 
+const cardLabel = card => isPattern(card) && card.pattern ? card.pattern : card.hanzi;
+
 function answer(idx) {
-  clearTimers();
   const item = sess.queue[sess.pos];
-  if (item.answered) return;
-  item.answered = true;
-  const card = S.cards.get(item.id);
-  const chosen = idx >= 0 ? item.opts[idx] : null;
-  const correct = chosen === card.id;
+  if (item.answered || !item.opts) return;
   document.querySelectorAll('.opt').forEach((b, i) => {
     b.disabled = true;
-    if (item.opts[i] === card.id) b.classList.add('right');
+    if (item.opts[i].correct) b.classList.add('right');
     else if (i === idx) b.classList.add('wrong');
   });
+  finish(idx >= 0 && item.opts[idx].correct, idx < 0);
+}
+
+function checkOrder() {
+  const item = sess.queue[sess.pos];
+  if (item.answered) return;
+  const card = S.cards.get(item.id);
+  const pp = patternParts(card);
+  const built = item.picked.map(i => pp.chunks[i]).join('');
+  const correct = built === stripPunct(card.hanzi) || pp.alts.includes(built);
+  document.querySelectorAll('#orderline .chunk, #chunkpool .chunk').forEach(b => { b.disabled = true; });
+  $('#orderline').classList.add(correct ? 'right' : 'wrong');
+  $('#orderBtns')?.remove(); $('#chunkpool')?.remove();
+  finish(correct, false);
+}
+
+function finish(correct, timedOut) {
+  clearTimers();
+  const item = sess.queue[sess.pos];
+  item.answered = true;
+  const card = S.cards.get(item.id);
+  const label = esc(cardLabel(card));
   const p = prog(card.id);
   let gain = 0, line = '';
   if (sess.mode === 'study') {
     if (!item.retry) {
       const r = srs.grade(p, correct); saveProgress(p);
-      if (r.exorcised) { sess.st.exorcised++; gain += 15; line = `✨「${esc(card.hanzi)}」exorcised!`; }
-      if (r.haunted) { sess.st.haunted++; line = `👻「${esc(card.hanzi)}」${GHOST_MSG[Math.floor(Math.random() * GHOST_MSG.length)]}`; }
+      if (r.exorcised) { sess.st.exorcised++; gain += 15; line = `✨「${label}」exorcised!`; }
+      if (r.haunted) { sess.st.haunted++; line = `👻「${label}」${GHOST_MSG[Math.floor(Math.random() * GHOST_MSG.length)]}`; }
     }
     if (correct) gain += item.retry ? 2 : 10;
     if (!correct && (item.retries || 0) < 2) {
@@ -366,20 +516,22 @@ function answer(idx) {
   } else if (sess.mode === 'hunt') {
     if (correct) gain += 5;
   } else if (sess.mode === 'boss') {
-    if (correct) { p.ghost = false; saveProgress(p); sess.st.exorcised++; gain += 15; line = `✨「${esc(card.hanzi)}」exorcised!`; }
-    else line = idx < 0 ? `⏰ 太慢了！「${esc(card.hanzi)}」cackles and dodges.` : `「${esc(card.hanzi)}」resists your talisman!`;
+    if (correct) { p.ghost = false; saveProgress(p); sess.st.exorcised++; gain += 15; line = `✨「${label}」exorcised!`; }
+    else line = timedOut ? `⏰ 太慢了！「${label}」cackles and dodges.` : `「${label}」resists your talisman!`;
   }
   if (correct) sess.st.correct++; else sess.st.wrong++;
   if (gain) { sess.st.xp += gain; sess.ups.push(...srs.addXP(S.profile, gain)); saveProfile(); }
-  if (correct && item.qkind !== 'meaning' && S.settings.autoSpeak) speak(card.hanzi);
+  if (correct && !['meaning', 'listen'].includes(item.qkind) && S.settings.autoSpeak) speak(card.hanzi);
   const fb = $('#feedback');
-  fb.innerHTML = `${line ? `<div class="fbline">${line}</div>` : ''}${correct ? '' : cardDetail(card)}
-    ${correct ? `<div class="mini">${ruby(card.hanzi, card.pinyin, 'hz small')} <span class="mut">${esc(card.english)}</span></div>` : ''}
+  const mini = isPattern(card)
+    ? `<div class="mini">${clozeHTML(card.hanzi, card.pinyin, patternParts(card).segments, 'sent small', 'mark')}<div class="mut">${esc(card.english)}</div></div>`
+    : `<div class="mini">${ruby(card.hanzi, card.pinyin, 'hz small')} <span class="mut">${esc(card.english)}</span></div>`;
+  fb.innerHTML = `${line ? `<div class="fbline">${line}</div>` : ''}${correct ? mini : cardDetail(card)}
     <button class="btn primary wide" data-act="next">${correct ? '下一個 · Next' : '知道了 · Next'}</button>
     ${correct && S.settings.autoAdvance ? '<div class="autobar"><div class="autofill"></div></div>' : ''}`;
   fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   if (correct && S.settings.autoAdvance) {
-    timers.push(setTimeout(() => next(), sess.mode === 'boss' ? 700 : 1600));
+    timers.push(setTimeout(() => next(), sess.mode === 'boss' ? 700 : isPattern(card) ? 2400 : 1600));
     fb.addEventListener('pointerdown', e => { if (!e.target.closest('[data-act="next"]')) { clearTimers(); fb.querySelector('.autobar')?.remove(); } }, { once: true });
   }
 }
@@ -453,10 +605,11 @@ function viewDeck(id) {
   const d = deckById(id);
   if (!d) return hud() + `<p class="mut center">Deck not found.</p>` + nav('');
   const st = deckStats(d);
+  const unit = trackOf(d) === 'grammar' ? 'sentences' : 'words';
   let h = hud() + `<div class="deckhead"><a href="#/" class="back">←</a><span class="emoji">${esc(d.emoji || '📘')}</span>
     <div><div class="pname">${esc(d.name)}</div><div class="mut">${esc(d.category || '')}</div></div></div>
     ${d.description ? `<p class="mut">${esc(d.description)}</p>` : ''}
-    <div class="pmeta"><span class="pill">${st.total} words</span><span class="pill">${st.seen} met</span><span class="pill">${st.mastered} mastered</span>
+    <div class="pmeta"><span class="pill">${st.total} ${unit}</span><span class="pill">${st.seen} met</span><span class="pill">${st.mastered} mastered</span>
     ${st.due ? `<span class="pill due">${st.due} due</span>` : ''}${st.ghosts ? `<span class="pill ghost">👻 ${st.ghosts}</span>` : ''}</div>
     <div class="btnrow">
       <button class="btn primary" data-act="studyDeck" data-arg="${esc(d.id)}">Study this deck</button>
@@ -477,12 +630,14 @@ function viewDeck(id) {
 function wordList(d) {
   const f = deckFilter.trim().toLowerCase();
   const now = Date.now();
-  return d.cards.filter(c => !f || c.hanzi.includes(f) || c.english.toLowerCase().includes(f) || c.pinyin.toLowerCase().includes(f))
+  return d.cards.filter(c => !f || c.hanzi.includes(f) || c.english.toLowerCase().includes(f) || c.pinyin.toLowerCase().includes(f) || (c.pattern || '').toLowerCase().includes(f))
     .map(c => {
       const p = prog(c.id);
       const status = !p ? '<span class="st new">new</span>' : p.ghost ? '<span class="st ghost">👻</span>'
         : p.i >= srs.MASTERED_RUNG ? '<span class="st master">★</span>' : p.due <= now ? '<span class="st due">due</span>' : `<span class="st">${p.i}</span>`;
       const warn = cardIssues(c).length ? '<span class="warn" title="Check this card">⚠</span>' : '';
+      if (isPattern(c)) return `<div class="wrow pat" data-act="word" data-arg="${esc(c.id)}"><span class="zh wz" lang="zh-Hant-TW">${esc(c.hanzi)}</span>
+        <span class="wr zh">${esc(c.pattern || '')}</span><span class="we">${esc(c.english)}</span>${warn}${status}</div>`;
       return `<div class="wrow" data-act="word" data-arg="${esc(c.id)}"><span class="zh wz" lang="zh-Hant-TW">${esc(c.hanzi)}</span>
         <span class="wr">${readingText(c.pinyin)}</span><span class="we">${esc(c.english)}</span>${warn}${status}</div>`;
     }).join('') || '<p class="mut center">No matches.</p>';
@@ -501,10 +656,15 @@ function showWord(id) {
 function wordForm(deckId, card = null) {
   const v = f => esc(card ? card[f] : '');
   const labels = { hanzi: 'Chinese (traditional)', pinyin: 'Pinyin or zhuyin', english: 'English', example: 'Example sentence',
-    example_pinyin: 'Example pinyin', example_english: 'Example translation', notes: 'Notes', level: 'Level (e.g. A1, B1)' };
+    example_pinyin: 'Example pinyin', example_english: 'Example translation', notes: 'Notes', level: 'Level (e.g. A1, B1)',
+    type: 'Card type (blank for a word, "pattern" for a grammar sentence)', pattern: 'Pattern, e.g. S + 還沒 + V', pattern_english: 'Pattern meaning',
+    cloze: 'Gap: the part to blank out (use … for two gaps)', distractors: 'Wrong answers for the gap, separated by /',
+    chunks: 'Word-order pieces, separated by /', alt_order: 'Other correct orders, separated by /' };
+  const field = f => `<label>${labels[f]}<input name="${f}" value="${v(f)}" ${f === 'hanzi' || f === 'english' ? 'required' : ''} autocomplete="off"></label>
+      ${f === 'pinyin' ? '<div class="mut small" id="pyPreview"></div>' : ''}`;
   overlay(card ? 'Edit word' : 'Add word', `<form id="wordform" class="form" data-deck="${esc(deckId)}" data-card="${esc(card?.id || '')}">
-    ${FIELDS.map(f => `<label>${labels[f]}<input name="${f}" value="${v(f)}" ${f === 'hanzi' || f === 'english' ? 'required' : ''} autocomplete="off"></label>
-      ${f === 'pinyin' ? '<div class="mut small" id="pyPreview"></div>' : ''}`).join('')}
+    ${FIELDS.filter(f => !PATTERN_FIELDS.includes(f)).map(field).join('')}
+    <details ${card && isPattern(card) ? 'open' : ''}><summary class="mut">Grammar card fields</summary>${PATTERN_FIELDS.map(field).join('')}</details>
     <div class="btnrow"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="closeOverlay">Cancel</button>
     ${card ? `<button class="btn small danger" type="button" data-act="deleteWord" data-arg="${esc(card.id)}">Delete word</button>` : ''}</div></form>`, { wide: true, modal: true });
   const form = $('#wordform');
@@ -610,6 +770,7 @@ function buildDeck(existing, cards, meta, source) {
   return {
     id, name: meta.name || existing?.name, category: meta.category ?? existing?.category, emoji: meta.emoji || existing?.emoji,
     description: meta.description ?? existing?.description, source, active: existing ? existing.active : true,
+    track: deckTrack(meta, merged),
     cards: merged, updated: Date.now(),
   };
 }
@@ -638,6 +799,11 @@ Columns: hanzi, pinyin, english, example, example_pinyin, example_english, notes
 - level: TOCFL-style A1, A2, B1 or B2
 - first lines: "# name: <deck name>", "# category: <category>", "# emoji: <one emoji>"
 - then a header row, then one word per line. Output only the TSV.
+
+For grammar patterns instead, add these columns and set type to "pattern", with hanzi as a full example sentence:
+type, pattern (e.g. "S + 還沒 + V"), pattern_english, cloze (the word(s) to blank; "因為…所以" for two gaps),
+distractors (3 tempting wrong answers, separated by /), chunks (the sentence split into 3-5 pieces for word-order practice, separated by /),
+alt_order (other correct orders written out without punctuation, separated by /, if any)
 
 Vocabulary:
 `;
@@ -722,6 +888,7 @@ function showHelp() {
     <p class="left">🕯️ <b>Exorcise</b>: your daily session. Words that are due come first, then up to ${S.settings.newPerDay} new words a day, each shown to you before you're quizzed on it.<br>
     👻 <b>Ghosts</b>: missed words you'd already learned. They return in your sessions; get them right to exorcise them.<br>
     ⚔️ <b>Boss fight</b>: take on every ghost at once for bonus XP.<br>
+    🧩 <b>Grammar</b>: new words alternate with sentence patterns. You'll fill gaps, build sentences from pieces, and read or hear them.<br>
     🔥 <b>Streak</b>: one 🛡️ shield covers one missed day. Level-ups earn shields.<br>
     ⏸ <b>Pause decks</b> you're not focusing on, so sessions stay on what matters now.<br>
     注 <b>Top-right toggle</b>: switch the reading aid between zhuyin, pinyin and off.</p>
@@ -788,6 +955,10 @@ const actions = {
   quit: () => { sess = null; clearTimers(); },
   next: () => next(),
   answer: i => answer(+i),
+  pick: i => { const it = sess?.queue[sess.pos]; if (!it || it.answered) return; it.picked.push(+i); renderOrder(); },
+  unpick: pos => { const it = sess?.queue[sess.pos]; if (!it || it.answered) return; it.picked.splice(+pos, 1); renderOrder(); },
+  orderClear: () => { const it = sess?.queue[sess.pos]; if (!it || it.answered) return; it.picked = []; renderOrder(); },
+  orderCheck: () => checkOrder(),
   say: t => speak(t),
   help: () => showHelp(),
   closeOverlay: () => closeOverlay(),
@@ -886,7 +1057,7 @@ document.addEventListener('keydown', e => {
   if (!sess || location.hash !== '#/session' || e.target.closest('input,textarea,select')) return;
   const item = sess.queue[sess.pos];
   if (!item) return;
-  if (/^[1-4]$/.test(e.key) && item.kind !== 'intro' && !item.answered) answer(+e.key - 1);
+  if (/^[1-4]$/.test(e.key) && item.kind !== 'intro' && !item.answered && item.opts) answer(+e.key - 1);
   else if ((e.key === 'Enter' || e.key === ' ') && (item.kind === 'intro' || item.answered)) { e.preventDefault(); next(); }
 });
 window.addEventListener('hashchange', render);

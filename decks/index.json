@@ -18,6 +18,18 @@
    "file": "horror-4.tsv"
   },
   {
+   "id": "grammar-1",
+   "file": "grammar-1.tsv"
+  },
+  {
+   "id": "grammar-2",
+   "file": "grammar-2.tsv"
+  },
+  {
+   "id": "grammar-3",
+   "file": "grammar-3.tsv"
+  },
+  {
    "id": "school",
    "file": "school.tsv"
   },

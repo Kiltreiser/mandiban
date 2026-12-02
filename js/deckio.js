@@ -6,7 +6,14 @@
 //  - GuiHua-style rows: ["安靜","ānjìng","quiet"],
 import { parse, isHan } from './pinyin.js';
 
-export const FIELDS = ['hanzi', 'pinyin', 'english', 'example', 'example_pinyin', 'example_english', 'notes', 'level'];
+export const FIELDS = ['hanzi', 'pinyin', 'english', 'example', 'example_pinyin', 'example_english', 'notes', 'level',
+  'type', 'pattern', 'pattern_english', 'cloze', 'distractors', 'chunks', 'alt_order'];
+// Grammar/pattern cards (type = pattern): hanzi is a whole sentence. Optional extras:
+//   cloze        the part to blank out; "因為…所以" blanks two places
+//   distractors  wrong answers for the gap, separated by /
+//   chunks       the sentence split for word-order practice, separated by /
+//   alt_order    other correct orders (chunks joined, no punctuation), separated by /
+export const PATTERN_FIELDS = FIELDS.slice(8);
 
 const ALIASES = {
   hanzi: ['hanzi', 'chinese', 'traditional', 'word', 'character', 'characters', 'front', 'term', '漢字', '汉字', '詞', '詞彙', '中文', '字'],
@@ -17,6 +24,13 @@ const ALIASES = {
   example_english: ['example_english', 'example english', 'sentence english', 'example translation', 'sentence translation'],
   notes: ['notes', 'note', 'comment', 'comments', '備註'],
   level: ['level', 'band', 'tocfl', 'cefr', '等級'],
+  type: ['type', 'card type', 'kind'],
+  pattern: ['pattern', 'structure', 'grammar', '句型', '語法'],
+  pattern_english: ['pattern_english', 'pattern english', 'pattern meaning', 'grammar meaning'],
+  cloze: ['cloze', 'gap', 'blank', 'answer'],
+  distractors: ['distractors', 'wrong answers', 'wrong', 'options'],
+  chunks: ['chunks', 'word order', 'order', 'parts'],
+  alt_order: ['alt_order', 'alt order', 'alternative order', 'alternatives'],
 };
 const ALIAS_MAP = new Map();
 for (const [f, list] of Object.entries(ALIASES)) for (const a of list) ALIAS_MAP.set(a.toLowerCase(), f);
@@ -119,7 +133,7 @@ export function parseDeckText(text) {
     }
     if (data) {
       const list = Array.isArray(data) ? data : (data.cards || []);
-      if (!Array.isArray(data)) for (const k of ['name', 'category', 'emoji', 'description']) if (data[k]) meta[k] = String(data[k]);
+      if (!Array.isArray(data)) for (const k of ['name', 'category', 'emoji', 'description', 'track']) if (data[k]) meta[k] = String(data[k]);
       for (const item of list) {
         if (Array.isArray(item)) { const c = {}; item.forEach((v, i) => { if (FIELDS[i]) c[FIELDS[i]] = String(v ?? '').trim(); }); cards.push(c); }
         else if (item && typeof item === 'object') cards.push(cardFromObject(item));
@@ -131,7 +145,7 @@ export function parseDeckText(text) {
   const lines = text.split(/\r?\n/);
   const body = [];
   for (const line of lines) {
-    const m = line.match(/^\s*#\s*(name|category|emoji|description)\s*:\s*(.*)$/i);
+    const m = line.match(/^\s*#\s*(name|category|emoji|description|track)\s*:\s*(.*)$/i);
     if (m) { meta[m[1].toLowerCase()] = m[2].trim(); continue; }
     if (/^\s*(#|\/\/)/.test(line)) continue;
     // GuiHua-style JS row: ["安靜","ānjìng","quiet"],
@@ -196,6 +210,13 @@ export function cardIssues(c) {
     if (!p) issues.push(`couldn't read pinyin "${c.pinyin}"`);
     else if (p.length !== hanCount(c.hanzi)) issues.push(`pinyin has ${p.length} syllables for ${hanCount(c.hanzi)} characters`);
   }
+  if (isPattern(c)) {
+    const p = patternParts(c);
+    if (c.cloze && !p.segments) issues.push(`gap "${c.cloze}" isn't in the sentence`);
+    const plain = stripPunct(c.hanzi);
+    if (p.chunks.length && p.chunks.join('') !== plain) issues.push("chunks don't add up to the sentence");
+    for (const a of p.alts) if ([...a].sort().join('') !== [...plain].sort().join('')) issues.push(`alt order "${a}" uses different characters`);
+  }
   if (c.example && c.example_pinyin) {
     const p = parse(c.example_pinyin);
     if (!p) issues.push("couldn't read the example's pinyin");
@@ -223,14 +244,15 @@ export function assignKeys(cards) {
 }
 
 export function deckToTSV(deck) {
+  const cols = FIELDS.filter((f, i) => i < 3 || deck.cards.some(c => c[f]));
   const esc = v => String(v || '').replace(/[\t\r\n]+/g, ' ');
   const lines = [
     `# name: ${deck.name}`,
     `# category: ${deck.category || ''}`,
     `# emoji: ${deck.emoji || ''}`,
     `# description: ${deck.description || ''}`,
-    FIELDS.join('\t'),
-    ...deck.cards.map(c => FIELDS.map(f => esc(c[f])).join('\t')),
+    cols.join('\t'),
+    ...deck.cards.map(c => cols.map(f => esc(c[f])).join('\t')),
   ];
   return lines.join('\n') + '\n';
 }
@@ -239,4 +261,42 @@ export function hashText(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36);
+}
+
+export const isPattern = c => (c.type || '').toLowerCase() === 'pattern';
+export const stripPunct = s => [...(s || '')].filter(ch => /[\p{L}\p{N}]/u.test(ch)).join('');
+const splitList = s => (s || '').split('/').map(x => x.trim()).filter(Boolean);
+
+// Where the gap(s) are: [{start, end}] character indexes into [...hanzi], or null if not found.
+export function clozeSegments(hanzi, cloze) {
+  if (!cloze) return null;
+  const chars = [...hanzi];
+  const parts = cloze.split(/…|\.\.\./).map(x => x.trim()).filter(Boolean);
+  const out = [];
+  let from = 0;
+  for (const part of parts) {
+    const pc = [...part];
+    let found = -1;
+    for (let i = from; i <= chars.length - pc.length; i++) {
+      if (pc.every((ch, k) => chars[i + k] === ch)) { found = i; break; }
+    }
+    if (found < 0) return null;
+    out.push({ start: found, end: found + pc.length });
+    from = found + pc.length;
+  }
+  return out.length ? out : null;
+}
+
+export function patternParts(c) {
+  return {
+    segments: clozeSegments(c.hanzi || '', c.cloze),
+    distractors: splitList(c.distractors),
+    chunks: splitList(c.chunks),
+    alts: splitList(c.alt_order).map(stripPunct),
+  };
+}
+
+export function deckTrack(meta, cards) {
+  if (meta && meta.track) return meta.track.toLowerCase().startsWith('g') ? 'grammar' : 'vocab';
+  return cards.some(isPattern) ? 'grammar' : 'vocab';
 }

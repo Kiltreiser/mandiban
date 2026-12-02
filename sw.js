@@ -1,6 +1,6 @@
 // Offline support: serve from cache immediately, refresh the cache in the background.
 // Bump VERSION when the list of app files changes.
-const VERSION = 'guihua-v1';
+const VERSION = 'guihua-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/pinyin.js', 'js/deckio.js', 'js/srs.js', 'js/tts.js', 'js/legacy.js',

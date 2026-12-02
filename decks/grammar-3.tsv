@@ -1,0 +1,32 @@
+# name: 句型 3 · Out and About
+# category: 句型 · Grammar & Patterns
+# emoji: 🧋
+# description: Sentences you need in Taiwan: shops, transport, asking for help.
+hanzi	pinyin	english	pattern	pattern_english	cloze	distractors	chunks	alt_order	notes	level	example	example_pinyin	example_english	type
+請問，捷運站怎麼走？	qǐngwèn, jiéyùnzhàn zěnme zǒu?	Excuse me, how do I get to the MRT station?	請問，… 怎麼走？	excuse me, how do I get to …?	怎麼走	什麼走/哪裡走/怎麼是	請問/捷運站/怎麼走			A1	請問，這裡是哪裡？	qǐngwèn, zhèlǐ shì nǎlǐ?	Excuse me, where is this?	pattern
+我要一杯冰美式。	wǒ yào yī bēi bīng měishì.	I'd like an iced americano.	我要 + number + measure word + item	ordering	杯	本/隻/張	我要/一杯/冰美式			A1	我要兩個便當。	wǒ yào liǎng gè biàndāng.	I'd like two lunchboxes.	pattern
+內用還是外帶？	nèiyòng háishì wàidài?	For here or to go?	A 還是 B？	… or …? (you'll hear this at every café)	還是	而且/也是/跟	內用/還是/外帶			A1	外帶，謝謝。	wàidài, xièxie.	To go, thanks.	pattern
+要不要袋子？	yào bù yào dàizi?	Do you want a bag?	要不要 + noun / verb？	do you want …? (offers)	要不要	要沒要/有不要/會不要				A1	要不要一起吃飯？	yào bù yào yīqǐ chīfàn?	Do you want to eat together?	pattern
+不用了，謝謝。	bùyòng le, xièxie.	No need, thanks.	不用 (了)	no need; a polite no	不用	沒用/不是/不會				A1	不用找了。	bùyòng zhǎo le.	Keep the change.	pattern
+一個就好。	yī ge jiù hǎo.	Just one is fine.	… 就好	just … is fine; that's enough	就好	很好/就是/好就				A2	你來就好。	nǐ lái jiù hǎo.	Just come, that's all.	pattern
+可以用悠遊卡嗎？	kěyǐ yòng Yōuyóukǎ ma?	Can I use an EasyCard?	可以 … 嗎？	is it OK to …? can I …?	可以	會/在/是	可以/用/悠遊卡/嗎		EasyCard (悠遊卡) works on the MRT, buses and in convenience stores.	A1	可以刷卡嗎？	kěyǐ shuākǎ ma?	Can I pay by card?	pattern
+麻煩你幫我拍照。	máfan nǐ bāng wǒ pāizhào.	Could you take a photo for me, please?	麻煩你 + verb	could you please … (polite, very common in Taiwan)	麻煩	謝謝/對不起/請問	麻煩你/幫我/拍照		麻煩你 literally means "to trouble you".	A2	麻煩你再說一次。	máfan nǐ zài shuō yī cì.	Could you say that again, please?	pattern
+可以幫我叫計程車嗎？	kěyǐ bāng wǒ jiào jìchéngchē ma?	Could you call me a taxi?	幫 + person + verb	do something for someone	幫	被/跟/在	可以/幫我/叫計程車/嗎		幫我 is everywhere: 幫我加熱 (heat it up for me), 幫我包起來 (wrap it up for me).	A2	可以幫我加熱嗎？	kěyǐ bāng wǒ jiārè ma?	Could you heat it up for me?	pattern
+可以說慢一點嗎？	kěyǐ shuō màn yīdiǎn ma?	Could you speak a bit more slowly?	verb + adjective + 一點	a bit more …	一點	有點/一下/很多	可以/說/慢一點/嗎		一點 goes after the adjective here, unlike 有一點, which goes before.	A1	便宜一點，好不好？	piányi yīdiǎn, hǎo bù hǎo?	Could you make it a bit cheaper?	pattern
+這個用中文怎麼說？	zhège yòng Zhōngwén zěnme shuō?	How do you say this in Chinese?	用 + language + 怎麼說？	how do you say … in …?	怎麼說	什麼說/哪裡說/怎麼是	這個/用中文/怎麼說			A1	「鬼」的英文怎麼說？	"guǐ" de Yīngwén zěnme shuō?	How do you say 鬼 in English?	pattern
+這是什麼意思？	zhè shì shénme yìsi?	What does this mean?	… 是什麼意思？	what does … mean?	什麼	怎麼/哪裡/誰	這/是/什麼/意思			A1	「卡到陰」是什麼意思？	"kǎdào yīn" shì shénme yìsi?	What does 卡到陰 mean?	pattern
+我聽不懂。	wǒ tīng bù dǒng.	I don't understand (what I'm hearing).	verb + 不懂	can't understand	不懂	不會/不知/很懂				A1	我看不懂這個字。	wǒ kàn bù dǒng zhège zì.	I can't read this character.	pattern
+「謝謝！」「不會！」	"xièxie!" "bù huì!"	"Thanks!" "You're welcome!"	不會	you're welcome (Taiwan's everyday reply to 謝謝)	不會	不要/沒有/不是				A1	「對不起！」「沒關係。」	"duìbuqǐ!" "méi guānxi."	"Sorry!" "That's OK."	pattern
+你是哪裡人？	nǐ shì nǎlǐ rén?	Where are you from?	… 是哪裡人？	where is … from?	哪裡	什麼/怎麼/誰	你/是/哪裡人			A1	我是美國人。	wǒ shì Měiguó rén.	I'm American.	pattern
+我在學中文。	wǒ zài xué Zhōngwén.	I'm learning Chinese.	在 + verb	be …ing (ongoing)	在	了/過/是	我/在學/中文			A1	你在等誰？	nǐ zài děng shéi?	Who are you waiting for?	pattern
+我學中文學了兩年。	wǒ xué Zhōngwén xué le liǎng nián.	I've been learning Chinese for two years.	verb + object + verb + 了 + time	how long you've done something	學了	了學/在學/學的	我/學中文/學了/兩年		The verb is said twice: 學中文 + 學了兩年.	B1	我等你等了一個小時。	wǒ děng nǐ děng le yī ge xiǎoshí.	I waited an hour for you.	pattern
+要等多久？	yào děng duōjiǔ?	How long do I have to wait?	多久	how long (time)	多久	幾/多大/什麼	要/等/多久			A2	你在台灣住多久了？	nǐ zài Táiwān zhù duōjiǔ le?	How long have you lived in Taiwan?	pattern
+下一班車幾點來？	xià yī bān chē jǐ diǎn lái?	What time does the next bus come?	幾點 + verb	at what time	幾點	多少點/什麼點/幾個點	下一班車/幾點/來			A1	你幾點下班？	nǐ jǐ diǎn xiàbān?	What time do you finish work?	pattern
+我已經吃飽了。	wǒ yǐjīng chī bǎo le.	I'm already full.	已經 … 了	already	已經	還沒/正在/再	我/已經/吃飽了			A2	他已經睡了。	tā yǐjīng shuì le.	He's already asleep.	pattern
+隨便，都可以。	suíbiàn, dōu kěyǐ.	Whatever, anything's fine.	… 都可以	either / any is fine	都	再/在/了				A2	你決定，我都可以。	nǐ juédìng, wǒ dōu kěyǐ.	You decide, I'm fine with anything.	pattern
+我覺得這部電影很好看。	wǒ juéde zhè bù diànyǐng hěn hǎokàn.	I think this film is really good.	我覺得 …	I think / feel (that) …	覺得	知道/看到/記得	我/覺得/這部電影/很好看			A2	你覺得怎麼樣？	nǐ juéde zěnmeyàng?	What do you think?	pattern
+颱風天不用上班。	táifēng tiān bùyòng shàngbān.	You don't have to go to work on typhoon days.	不用 + verb	don't have to	不用	不要/不會/沒有	颱風天/不用/上班			A2	明天不用上課。	míngtiān bùyòng shàngkè.	There's no class tomorrow.	pattern
+你吃飯了嗎？	nǐ chīfàn le ma?	Have you eaten? (a common greeting)	verb + 了嗎？	have you … (yet)?	了嗎	過嗎/嗎了/的嗎			Older people often greet you this way. 吃了 or 還沒 is a fine answer.	A1	你到了嗎？	nǐ dào le ma?	Have you arrived?	pattern
+我要大杯的。	wǒ yào dà bēi de.	I'd like a large one.	adjective + 的 (the … one)	the noun can be dropped after 的	的	得/地/了	我要/大杯/的			A1	我要冰的。	wǒ yào bīng de.	I'd like it iced.	pattern
+我在便利商店等你。	wǒ zài biànlì shāngdiàn děng nǐ.	I'll wait for you at the convenience store.	S + 在 + place + verb	where the action happens (the place goes before the verb)	在	是/有/給	我/在便利商店/等你		Never put the place at the end: not 我等你在便利商店.	A1	我們在捷運站見。	wǒmen zài jiéyùnzhàn jiàn.	Let's meet at the MRT station.	pattern
+我們約幾點？	wǒmen yuē jǐ diǎn?	What time shall we meet?	約 + time / person	to arrange (to meet)	約	在/有/會	我們/約/幾點			A2	我約了朋友吃飯。	wǒ yuē le péngyǒu chīfàn.	I've arranged dinner with a friend.	pattern
